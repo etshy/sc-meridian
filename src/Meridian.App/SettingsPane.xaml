@@ -68,7 +68,7 @@
           <TextBlock Text="Game folder" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,6"/>
           <TextBlock x:Name="GameFolderState" TextWrapping="Wrap" Margin="0,0,0,8"/>
           <WrapPanel><Button x:Name="LocateGame" Content="Locate automatically" Margin="0,0,8,0" Click="LocateGame_Click"/><Button x:Name="ChooseGame" Content="Choose folder…" Click="ChooseGame_Click"/></WrapPanel>
-          <TextBlock Style="{StaticResource Soft}" Margin="0,8,0,0" Text="The search reads the RSI launcher log, then checks the usual locations on your drives."/>
+          <TextBlock Style="{StaticResource Soft}" Margin="0,8,0,0" Text="The search reads the RSI launcher log, then looks for a StarCitizen folder on your drives."/>
           <TextBlock Text="Map" FontSize="16" FontWeight="SemiBold" Margin="0,26,0,6"/>
           <TextBlock x:Name="GameMapState" TextWrapping="Wrap" Margin="0,0,0,8"/>
           <WrapPanel><Button x:Name="CreateGameMap" Content="Create map" Click="CreateGameMap_Click"/><ProgressBar x:Name="GameMapProgress" IsIndeterminate="True" Width="160" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/></WrapPanel>

@@ -106,7 +106,7 @@ public class InterfaceTests
 
         {
             w.Width = 1400; w.Height = 860; Get<ListBox>(pane, "Nav").SelectedIndex = 4;
-            Click(Get<Button>(pane, "LocateGame")); Assert.Equal(installed, AppFiles.LoadSettings().GameFolder); Assert.StartsWith(installed!, Get<TextBlock>(pane, "GameFolderState").Text);
+            var locate = Get<Button>(pane, "LocateGame"); Click(locate); clock.Restart(); while (!locate.IsEnabled && clock.Elapsed.TotalSeconds < 40) Wait(); Assert.Equal(installed, AppFiles.LoadSettings().GameFolder); Assert.StartsWith(installed!, Get<TextBlock>(pane, "GameFolderState").Text);
             Assert.Contains("25 quantum targets", Get<TextBlock>(pane, "GameMapState").Text); Shoot(w, "11-map-created");
             Click(Get<Button>(w, "OpenSettings")); map.CenterOn(new(1, 0, 0), 3); Shoot(w, "12-game-map");
             var me = new Vec3(402058.6, 646131.5, -648855.3);

@@ -39,7 +39,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        _gameFolder = _settings.GameFolder is { } chosen ? GameInstall.Resolve(chosen) : GameInstall.Detect();
+        _gameFolder = _settings.GameFolder is { } chosen ? GameInstall.Resolve(chosen) : GameInstall.FromLauncher();
         _session = new(_body, AppFiles.State, GameInstall.Build(_gameFolder));
         _hiddenCategories = [.. _settings.HiddenPlaces ?? []]; _hiddenPoints = [.. _settings.HiddenPoints ?? []];
         Map.HiddenGameBiomes.UnionWith(_settings.HiddenGameBiomes ?? []); ShowGameBiomes.IsChecked = Map.ShowGameBiomes = GameBiomes.IsEnabled = _settings.ShowGameBiomes;
@@ -114,7 +114,7 @@ public partial class MainWindow : Window
 
     void ShowGameMapState()
     {
-        Pane.GameFolderState.Text = _gameFolder is { } f ? $"{f}\nVersion {GameInstall.Build(f)}" : _settings.GameFolder is { } lost ? $"Data.p4k is no longer in {lost}" : "Game not found.";
+        Pane.GameFolderState.Text = _gameFolder is { } f ? $"{f}\nVersion {GameInstall.Build(f)}" : _settings.GameFolder is { } lost ? $"Data.p4k is no longer in {lost}" : "Not located yet.";
         var build = GameInstall.Build(_gameFolder);
         Pane.CreateGameMap.Content = _mapReady ? "Recreate map" : "Create map";
         Pane.GameMapState.Text = !_mapReady ? File.Exists(AppFiles.GameMap) ? "Incomplete, or made by an earlier version of Meridian: recreate it." : "Not created yet."
@@ -124,10 +124,20 @@ public partial class MainWindow : Window
 
     void SetGameFolder(string folder) { _gameFolder = folder; SaveSettings(_settings with { GameFolder = folder }); ShowGameMapState(); }
 
-    void LocateGame()
+    async void LocateGame() => await FindGame();
+
+    async Task<bool> FindGame()
     {
-        if (GameInstall.Detect() is not { } found) { Say("Game not found. Start it once from the RSI launcher, or choose its folder."); return; }
-        SetGameFolder(found); Say($"Game found: {found}");
+        Pane.LocateGame.IsEnabled = Pane.ChooseGame.IsEnabled = Pane.CreateGameMap.IsEnabled = FirstCreate.IsEnabled = false;
+        Say("Looking for Star Citizen on your drives…");
+        try
+        {
+            if (await Task.Run(() => GameInstall.Detect(_closing.Token)) is not { } found) { Say("Game not found. Choose its folder in the settings, on the Data page."); return false; }
+            SetGameFolder(found); Say($"Game found: {found}");
+            return true;
+        }
+        catch (OperationCanceledException) { return false; }
+        finally { Pane.LocateGame.IsEnabled = Pane.ChooseGame.IsEnabled = Pane.CreateGameMap.IsEnabled = FirstCreate.IsEnabled = true; }
     }
 
     bool ChooseGame()
@@ -142,7 +152,7 @@ public partial class MainWindow : Window
 
     async void CreateGameMap()
     {
-        if (_gameFolder is null && !ChooseGame()) return;
+        if (_gameFolder is null && !await FindGame() && (_closing.IsCancellationRequested || !ChooseGame())) return;
         var folder = _gameFolder!;
         FirstCreate.IsEnabled = Pane.CreateGameMap.IsEnabled = false; FirstProgress.Visibility = Pane.GameMapProgress.Visibility = Visibility.Visible;
         Say("Reading Data.p4k…");

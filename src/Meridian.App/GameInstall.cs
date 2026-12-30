@@ -8,16 +8,51 @@ public static partial class GameInstall
 {
     public const string Archive = "Data.p4k";
     public const string UnknownBuild = "unknown";
-    // "Jeux" is the usual name of a games folder on French systems.
-    static readonly string[] Usual = ["", "RSI", "Roberts Space Industries", @"Program Files\Roberts Space Industries", "Games", @"Games\Roberts Space Industries", @"Games\RSI", "Jeux", @"Jeux\Roberts Space Industries"];
+    const int MaxDepth = 4;
 
     /// <summary>Game folder from what the user picked: LIVE, StarCitizen, or the launcher's folder. Null if Data.p4k is not there.</summary>
     public static string? Resolve(string folder) =>
         new[] { folder, Path.Combine(folder, "LIVE"), Path.Combine(folder, "StarCitizen", "LIVE") }.FirstOrDefault(f => File.Exists(Path.Combine(f, Archive)));
 
-    /// <summary>Looks for the game: last folder mentioned in the RSI launcher log, then the usual locations on each drive.</summary>
-    public static string? Detect() => FromLogs(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "rsilauncher", "logs"))
-        ?? DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady).SelectMany(d => Usual.Select(u => Resolve(Path.Combine(d.Name, u)))).FirstOrDefault(f => f is not null);
+    /// <summary>Last folder mentioned in the RSI launcher log. Instant, unlike <see cref="Detect"/>.</summary>
+    public static string? FromLauncher() => FromLogs(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "rsilauncher", "logs"));
+
+    /// <summary>Launcher log, then a "StarCitizen" folder on any fixed drive, whatever the folders above it are called. Can take 20 s on hard drives: keep it off the UI thread.</summary>
+    public static string? Detect(CancellationToken stop = default) =>
+        FromLauncher() ?? Search([.. DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady).Select(d => d.Name)], stop);
+
+    /// <summary>All drives at once, level by level: a shallow install is found before any drive is fully listed. Links are not followed.</summary>
+    internal static string? Search(IReadOnlyList<string> roots, CancellationToken stop = default)
+    {
+        var levels = roots.Select(r => new List<string> { r }).ToArray(); var found = new string?[roots.Count];
+        for (var depth = 0; depth < MaxDepth; depth++)
+        {
+            Parallel.For(0, roots.Count, i => (found[i], levels[i]) = SearchLevel(levels[i], stop));
+            stop.ThrowIfCancellationRequested();
+            if (found.FirstOrDefault(f => f is not null) is { } first) return first;
+        }
+        return null;
+    }
+
+    static (string? Found, List<string> Next) SearchLevel(List<string> level, CancellationToken stop)
+    {
+        var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows); var next = new List<string>();
+        var options = new EnumerationOptions { IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint };
+        foreach (var folder in level)
+        {
+            if (stop.IsCancellationRequested) break;
+            try
+            {
+                foreach (var child in Directory.EnumerateDirectories(folder, "*", options))
+                {
+                    if (Path.GetFileName(child).Equals("StarCitizen", StringComparison.OrdinalIgnoreCase) && Resolve(child) is { } found) return (found, next);
+                    if (!child.Equals(windows, StringComparison.OrdinalIgnoreCase)) next.Add(child);
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+        return (null, next);
+    }
 
     internal static string? FromLogs(string folder)
     {
