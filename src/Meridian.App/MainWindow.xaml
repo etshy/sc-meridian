@@ -1,0 +1,111 @@
+<Window x:Class="Meridian.App.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:app="clr-namespace:Meridian.App"
+        Title="Meridian · Nyx I" Width="1400" Height="860" MinWidth="960" MinHeight="700">
+  <Window.Resources>
+    <Style x:Key="Soft" TargetType="TextBlock"><Setter Property="Opacity" Value="0.72"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
+    <Style x:Key="Group" TargetType="TextBlock"><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,10,0,4"/></Style>
+    <DataTemplate x:Key="ListRow">
+      <StackPanel Margin="0,-5">
+        <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding Side}" Opacity="0.72" Margin="8,0,0,0"/><TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis"/></DockPanel>
+        <TextBlock Text="{Binding Detail}" Opacity="0.72" FontSize="12" TextTrimming="CharacterEllipsis"/>
+      </StackPanel>
+    </DataTemplate>
+    <Style x:Key="Card" TargetType="Border"><Setter Property="Background" Value="#10FFFFFF"/><Setter Property="BorderBrush" Value="#20FFFFFF"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="8"/><Setter Property="Padding" Value="12"/><Setter Property="Margin" Value="0,10,0,0"/></Style>
+  </Window.Resources>
+  <Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="340"/></Grid.ColumnDefinitions>
+    <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <app:MapControl x:Name="Map"/>
+    <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="34,24,12,40" CornerRadius="8" Background="#F01B2126" BorderBrush="#30FFFFFF" BorderThickness="1" MaxWidth="250">
+      <DockPanel>
+        <ToggleButton x:Name="LayersToggle" DockPanel.Dock="Top" Content="Layers" HorizontalAlignment="Stretch" MinWidth="110" Click="Layers_Click"/>
+        <ScrollViewer x:Name="Layers" VerticalScrollBarVisibility="Auto" Visibility="Collapsed" Padding="12,0,12,8">
+          <StackPanel>
+            <StackPanel x:Name="GameBiomeLayers">
+              <TextBlock Style="{StaticResource Group}" Text="Biomes"/>
+              <CheckBox x:Name="ShowGameBiomes" Content="Colour the biomes" Click="ShowGameBiomes_Click"/>
+              <WrapPanel x:Name="GameBiomes" Margin="0,4,0,0"/>
+              <TextBlock Style="{StaticResource Soft}" FontSize="12" Text="Derived from the game's climate, not an official list."/>
+            </StackPanel>
+            <TextBlock Style="{StaticResource Group}" Text="Places"/><StackPanel x:Name="Categories"/>
+            <TextBlock Style="{StaticResource Group}" Text="My points"/><StackPanel x:Name="PointCategories"/>
+          </StackPanel>
+        </ScrollViewer>
+      </DockPanel>
+    </Border>
+    <CheckBox x:Name="Follow" Content="Follow my position" VerticalContentAlignment="Center" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,14,12" Padding="8,0,0,0" Click="Follow_Click"/>
+    <Border x:Name="FirstRun" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="24" CornerRadius="8" Background="#E61A2229" MaxWidth="440" Visibility="Collapsed">
+      <StackPanel>
+        <TextBlock x:Name="FirstTitle" FontSize="18" FontWeight="SemiBold"/>
+        <TextBlock Margin="0,8,0,8" TextWrapping="Wrap" Text="Meridian reads the terrain, climate and places of Nyx I from your Data.p4k, without changing it. It takes a few seconds on an SSD. Everything stays on this PC."/>
+        <TextBlock Style="{StaticResource Soft}" Margin="0,0,0,16" Text="This data belongs to Cloud Imperium Games, whose terms may forbid extraction."/>
+        <WrapPanel><Button x:Name="FirstCreate" Content="Create map" Click="FirstCreate_Click"/><ProgressBar x:Name="FirstProgress" IsIndeterminate="True" Width="160" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/></WrapPanel>
+      </StackPanel>
+    </Border>
+    <app:SettingsPane x:Name="Pane" Visibility="Collapsed"/>
+
+    <Grid Grid.Column="1" Margin="14,14,14,10">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+      <DockPanel>
+        <Button x:Name="OpenSettings" DockPanel.Dock="Right" Content="&#xE713;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Margin="8,0,0,0" ToolTip="Settings" AutomationProperties.Name="Settings" Click="Settings_Click"/>
+        <TextBlock Text="Nyx I" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+      </DockPanel>
+      <Border Grid.Row="1" Style="{StaticResource Card}">
+        <StackPanel>
+          <TextBlock x:Name="PositionState" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+          <TextBlock x:Name="PositionDetail" Style="{StaticResource Soft}" Margin="0,4,0,8"/>
+          <Button x:Name="MarkMe" Content="Mark my position" Click="MarkMe_Click"/>
+        </StackPanel>
+      </Border>
+      <Border x:Name="TargetPanel" Grid.Row="2" Style="{StaticResource Card}" BorderBrush="#80FFB24A" Visibility="Collapsed">
+        <StackPanel>
+          <TextBlock x:Name="TargetName" TextWrapping="Wrap"/>
+          <TextBlock x:Name="TargetRoute" FontSize="22" FontWeight="SemiBold" Margin="0,2,0,0"/>
+          <TextBlock x:Name="TargetDetail" Style="{StaticResource Soft}" Margin="0,2,0,8"/>
+          <WrapPanel>
+            <Button x:Name="MarkTarget" Content="Mark" Margin="0,0,8,0" Click="MarkTarget_Click"/>
+            <Button x:Name="EditTarget" Content="Edit" Margin="0,0,8,0" Click="Edit_Click"/>
+            <Button x:Name="CopyTarget" Content="Copy" Margin="0,0,8,0" Click="Copy_Click"/>
+            <Button Content="Clear" ToolTip="Stop aiming at this target" Click="ClearTarget_Click"/>
+          </WrapPanel>
+        </StackPanel>
+      </Border>
+      <Grid Grid.Row="3" Margin="0,12,0,0">
+        <TextBox x:Name="Search" Padding="32,6,34,6" TextChanged="Search_Changed" KeyDown="Search_KeyDown" ToolTip="Ctrl+F" AutomationProperties.Name="Search my points and places, or paste coordinates"/>
+        <TextBlock Text="&#xE721;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Opacity="0.72" IsHitTestVisible="False" VerticalAlignment="Center" Margin="11,0"/>
+        <TextBlock x:Name="SearchHint" Text="Search, or paste X / Y / Z" Opacity="0.6" IsHitTestVisible="False" VerticalAlignment="Center" Margin="34,0"/>
+        <Button x:Name="ClearSearch" Content="&#xE711;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11" Padding="7,5" Margin="0,0,4,0" HorizontalAlignment="Right" VerticalAlignment="Center" BorderThickness="0" Background="Transparent" ToolTip="Clear" AutomationProperties.Name="Clear search" Visibility="Collapsed" Click="ClearSearch_Click"/>
+      </Grid>
+      <TabControl x:Name="Lists" Grid.Row="4" Margin="0,8,0,0" Padding="0,6,0,0">
+        <TabItem x:Name="PointsTab" Header="My points">
+          <DockPanel>
+            <TextBlock x:Name="NoPoints" DockPanel.Dock="Top" Style="{StaticResource Soft}" Margin="4,8"/>
+            <ListBox x:Name="PointList" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource ListRow}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="PointList_SelectionChanged"/>
+          </DockPanel>
+        </TabItem>
+        <TabItem x:Name="PlacesTab" Header="Places">
+          <DockPanel>
+            <TextBlock x:Name="NoPlaces" DockPanel.Dock="Top" Style="{StaticResource Soft}" Margin="4,8" />
+            <ListBox x:Name="PlaceList" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource ListRow}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="PlaceList_SelectionChanged"/>
+          </DockPanel>
+        </TabItem>
+      </TabControl>
+      <StackPanel x:Name="PastedPanel" Grid.Row="4" Margin="0,14,0,0" Visibility="Collapsed">
+        <TextBlock Text="Coordinates recognised" FontWeight="SemiBold"/>
+        <TextBlock x:Name="PastedDetail" Style="{StaticResource Soft}" Margin="0,4,0,10"/>
+        <WrapPanel><Button Content="Set as target" Margin="0,0,8,0" Click="PasteTarget_Click"/><Button Content="I am here" Click="PasteMe_Click"/></WrapPanel>
+      </StackPanel>
+      <ScrollViewer x:Name="Editor" Grid.Row="4" Margin="0,14,0,0" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+        <StackPanel>
+          <TextBlock Text="Name"/><TextBox x:Name="EditName" Margin="0,2,0,8" MaxLength="100" AutomationProperties.Name="Name"/>
+          <TextBlock Text="Category"/><TextBox x:Name="EditCategory" Margin="0,2,0,8" MaxLength="50" AutomationProperties.Name="Category"/>
+          <TextBlock Text="Note"/><TextBox x:Name="EditNote" Margin="0,2,0,10" MaxLength="1000" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="54" MaxHeight="160" AutomationProperties.Name="Note"/>
+          <WrapPanel><Button Content="Save" Margin="0,0,8,8" Click="SavePoint_Click"/><Button Content="Cancel" Margin="0,0,8,8" Click="CancelEdit_Click"/><Button Content="Delete" Margin="0,0,0,8" Click="DeletePoint_Click"/></WrapPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+    <Border Grid.Row="1" Grid.ColumnSpan="2" Padding="12,7" BorderThickness="0,1,0,0" BorderBrush="#30FFFFFF">
+      <DockPanel><TextBlock x:Name="ScreenStatus" DockPanel.Dock="Right" Opacity="0.72"/><TextBlock x:Name="Message" TextTrimming="CharacterEllipsis"/></DockPanel>
+    </Border>
+  </Grid>
+</Window>

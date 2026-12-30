@@ -1,0 +1,27 @@
+# Build output
+bin/
+obj/
+publish/
+TestResults/
+*.user
+.vs/
+.idea/
+
+# Local working notes and screenshots
+.superpowers/
+docs/superpowers/
+captures/
+
+# Data taken from the game, or personal data: never in the repository
+*.p4k
+*.socpak
+*.dcb
+*.dds
+map-nyx1.jpg
+surface-nyx1.bin
+places-nyx1.json
+points.json
+points.bak.json
+state.json
+settings.json
+telemetry.bin
